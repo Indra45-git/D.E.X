@@ -45,15 +45,15 @@ def _load_groq_api_keys() -> list:
 
 GROQ_API_KEYS = _load_groq_api_keys()
 GROQ_API_KEY = GROQ_API_KEYS[0] if GROQ_API_KEYS else ""
-GROQ_MODEL = os.getenv("GROQ_MODEL", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 
-GROQ_BRAIN_MODEL = os.getenv("GROQ_BRAIN_MODEL", "")
+GROQ_BRAIN_MODEL = os.getenv("GROQ_BRAIN_MODEL", "").strip() or "openai/gpt-oss-20b"
 
-INTENT_CLASSIFY_MODEL = os.getenv("INTENT_CLASSIFY_MODEL", "")
+INTENT_CLASSIFY_MODEL = os.getenv("INTENT_CLASSIFY_MODEL", "").strip() or "openai/gpt-oss-20b"
 TASK_EXECUTION_TIMEOUT = int(os.getenv("TASK_EXECUTION_TIMEOUT", "30"))
 
-GROQ_VISION_MODEL = os.getenv("GROQ_VISION_MODEL", "").strip() or "qwen/qwen3.6-27b"
+GROQ_VISION_MODEL = os.getenv("GROQ_VISION_MODEL", "").strip() or "qwen/qwen3.8-27b"
 VISION_MAX_IMAGE_BYTES = int(os.getenv("VISION_MAX_IMAGE_BYTES", "5000000"))
 
 DEX_MODE_DEFAULT = os.getenv("DEX_MODE_DEFAULT", "online").lower()

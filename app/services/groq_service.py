@@ -249,7 +249,7 @@ class GroqService:
                     logger.warning(f"API key #{i + 1}/{n} rate limited: {masked_key}")
                 else:
                     logger.warning(f"API key #{i + 1}/{n} failed: {masked_key} - {str(e)[:100]}")
-                if i < n - 1:
+                if j < n - 1:
                     logger.info("Falling back to next API key...")
                     continue
                 break
@@ -363,7 +363,7 @@ class GroqService:
                     logger.warning(f"API key #{i + 1}/{n} failed: {masked_key}")
                 else:
                     logger.warning(f"API key #{i + 1}/{n} failed: {masked_key} - {str(e)[:100]}")     
-                if i < n - 1:
+                if j < n - 1:
                     logger.info(f"Falling back to next API key for stream...")
                     continue
                 break
