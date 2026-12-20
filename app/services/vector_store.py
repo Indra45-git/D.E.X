@@ -21,11 +21,8 @@ import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import List, Optional
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import FAISS
+from typing import List, Optional, Any
 from langchain_core.documents import Document
-from app.services.onnx_embed_service import OnnxEmbeddings
 from config import (
     LEARNING_DATA_DIR,
     CHATS_DATA_DIR,
@@ -40,6 +37,13 @@ logger = logging.getLogger("D.E.X")
 logging.getLogger("faiss.loader").setLevel(logging.WARNING)
 
 
+class _EmptyRetriever:
+    """Fallback retriever returned when vector embeddings are unavailable (e.g. lightweight cloud deploy)."""
+
+    def invoke(self, _query: str) -> List[Document]:
+        return []
+
+
 
 # =========================================================================
 # VECTOR STORE SERVICE CLASS
@@ -52,33 +56,51 @@ class VectorStoreService:
     """
     def __init__(self):
         """Create the embedding model (ultra-fast ONNX or fallback) and text splitter."""
+        self.embeddings = None
+        self.text_splitter = None
+        self.vector_store: Optional[Any] = None
+        self._retriever_cache: dict = {}
+
         onnx_file = EMBEDDING_MODEL_PATH / "model.onnx"
         if onnx_file.exists():
-            self.embeddings = OnnxEmbeddings(EMBEDDING_MODEL_PATH)
+            try:
+                from app.services.onnx_embed_service import OnnxEmbeddings
+                self.embeddings = OnnxEmbeddings(EMBEDDING_MODEL_PATH)
+            except Exception as e:
+                logger.warning("[VECTOR] ONNX embeddings unavailable (%s); vector store disabled.", e)
         else:
-            from langchain_huggingface import HuggingFaceEmbeddings
-            if EMBEDDING_MODEL_PATH.exists() and any(EMBEDDING_MODEL_PATH.iterdir()):
-                try:
-                    target_model = EMBEDDING_MODEL_PATH.relative_to(Path.cwd()).as_posix()
-                except ValueError:
-                    target_model = "models/embed-model"
-                model_kwargs = {"device": "cpu", "local_files_only": True}
-            else:
-                target_model = EMBEDDING_MODEL
-                model_kwargs = {"device": "cpu"}
+            try:
+                from langchain_huggingface import HuggingFaceEmbeddings
+                if EMBEDDING_MODEL_PATH.exists() and any(EMBEDDING_MODEL_PATH.iterdir()):
+                    try:
+                        target_model = EMBEDDING_MODEL_PATH.relative_to(Path.cwd()).as_posix()
+                    except ValueError:
+                        target_model = "models/embed-model"
+                    model_kwargs = {"device": "cpu", "local_files_only": True}
+                else:
+                    target_model = EMBEDDING_MODEL
+                    model_kwargs = {"device": "cpu"}
 
-            self.embeddings = HuggingFaceEmbeddings(
-                model_name=target_model,
-                model_kwargs=model_kwargs,
-                encode_kwargs={"normalize_embeddings": True},
-            )
+                self.embeddings = HuggingFaceEmbeddings(
+                    model_name=target_model,
+                    model_kwargs=model_kwargs,
+                    encode_kwargs={"normalize_embeddings": True},
+                )
+            except ImportError:
+                logger.warning("[VECTOR] Local embedding packages not installed; running without vector memory.")
+            except Exception as e:
+                logger.warning("[VECTOR] Could not initialize HuggingFace embeddings (%s); vector store disabled.", e)
 
-        self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=CHUNK_SIZE,
-            chunk_overlap=CHUNK_OVERLAP,
-        )
-        self.vector_store: Optional[FAISS] = None
-        self._retriever_cache: dict = {}
+        if self.embeddings is not None:
+            try:
+                from langchain_text_splitters import RecursiveCharacterTextSplitter
+                self.text_splitter = RecursiveCharacterTextSplitter(
+                    chunk_size=CHUNK_SIZE,
+                    chunk_overlap=CHUNK_OVERLAP,
+                )
+            except ImportError:
+                logger.warning("[VECTOR] langchain-text-splitters not installed; vector store disabled.")
+                self.embeddings = None
    
     
 # =========================================================================
@@ -148,11 +170,21 @@ class VectorStoreService:
 # BUILD AND SAVE FAISS INDEX
 # =========================================================================
 
-    def create_vector_store(self) -> FAISS:
+    def create_vector_store(self) -> Optional[Any]:
         """
         Load vector store from disk cache if files are unchanged.
         Otherwise loads learning data + chats_data, chunks, embeds, builds FAISS, and saves.
         """
+        if self.embeddings is None or self.text_splitter is None:
+            logger.info("[VECTOR] Vector store disabled (no embedding engine available).")
+            return None
+
+        try:
+            from langchain_community.vectorstores import FAISS
+        except ImportError:
+            logger.warning("[VECTOR] langchain-community/FAISS not installed; vector store disabled.")
+            return None
+
         sig_file = VECTOR_STORE_DIR / "cache_sig.txt"
         index_file = VECTOR_STORE_DIR / "index.faiss"
         current_sig = self._compute_data_signature()
@@ -213,7 +245,7 @@ class VectorStoreService:
     
     def get_retriever(self, k: int = 10):
         if not self.vector_store:
-            raise RuntimeError("Vector store not initialized. This should not happen.")
+            return _EmptyRetriever()
         if k not in self._retriever_cache:
             self._retriever_cache[k] = self.vector_store.as_retriever(search_kwargs={"k": k})
         return self._retriever_cache[k]

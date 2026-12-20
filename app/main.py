@@ -44,7 +44,6 @@ import base64
 import asyncio
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 #import edge_tts
-import kokoro
 from app.services.task_manager import TaskManager  
 from app.services.tts_service import tts_service
 from app.services.local_llm_service import LocalLlmService

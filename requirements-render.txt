@@ -1,0 +1,16 @@
+# Lightweight cloud dependencies for Render (Online mode only)
+# Local desktop/offline packages (pywebview, kokoro, torch, llama-cpp-python, etc.)
+# remain in requirements.txt for local runs.
+
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+requests
+httpx
+
+# Cloud LLM & Search
+groq
+langchain-core
+langchain-groq
+tavily-python

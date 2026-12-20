@@ -3,7 +3,6 @@ import time
 import logging
 from pathlib import Path
 from typing import Union, Optional
-import soundfile as sf
 from config import TTS_DEFAULT_VOICE, TTS_SAMPLE_RATE, TTS_MODEL_PATH, TTS_SPEED
 
 logger = logging.getLogger(__name__)
@@ -48,6 +47,8 @@ class TTS_Service:
         
         samples, sample_rate = self.kokoro.create(text, voice=voice_to_use, speed=speed, lang="en-us")
         
+        import soundfile as sf
+
         buffer = io.BytesIO()
         sf.write(buffer, samples, sample_rate, format='WAV')
         wav_bytes = buffer.getvalue()
