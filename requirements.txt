@@ -1,0 +1,41 @@
+# Web Framework & API Server
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+requests
+
+# Desktop GUI Application Wrapper
+pywebview
+
+# Cloud LLM & AI Orchestration
+groq
+langchain
+langchain-core
+langchain-community
+langchain-groq
+langchain-huggingface
+langchain-text-splitters
+cohere
+tavily-python
+
+# Local Offline LLM Inference (GGUF)
+llama-cpp-python
+
+# Local Neural Text-to-Speech (Kokoro-ONNX)
+kokoro
+kokoro-tts
+kokoro-onnx
+soundfile
+
+# Local Embeddings & Vector Search (ONNX & PyTorch)
+onnxruntime
+tokenizers
+sentence-transformers
+transformers
+torch
+faiss-cpu
+numpy
+
+# Terminal & Utilities
+rich
